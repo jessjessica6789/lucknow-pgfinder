@@ -16,6 +16,19 @@ jobs:
           python3 build.py
           test -d dist
           test -n "$(ls -A dist)"
+      - name: Add Google verification
+        run: |
+          python3 - <<'VERIFY'
+          from pathlib import Path
+          import re
+          tag = '<meta name="google-site-verification" content="vapOlUCjYEmE4uCMUSw-0E497a62HAEgCA4bNFUZtkk" />'
+          for f in Path("dist").rglob("*.html"):
+              html = f.read_text(encoding="utf-8")
+              if "google-site-verification" not in html:
+                  updated, count = re.subn(r"</head\s*>", tag + "\n</head>", html, count=1, flags=re.I)
+                  if count:
+                      f.write_text(updated, encoding="utf-8")
+          VERIFY
       - name: Create Pages project if needed
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
