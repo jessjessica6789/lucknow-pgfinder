@@ -529,7 +529,7 @@ def hub_page(title, h1, desc, canonical, crumbs, intro, links):
     )
 
 
-def home_page(localities, pincodes, categories):
+def home_page(localities, pincodes, categories, rows):
     url = SITE_URL + "/"
     desc = (f"Find verified PG, hostels, co-living and rooms in {CITY_NAME}. Rent {HOME_RENT_RANGE}. "
             f"Zero brokerage, direct owners. Call {DISPLAY_PHONE}.")
@@ -543,7 +543,7 @@ def home_page(localities, pincodes, categories):
     pin_html = "".join(
         f'<a data-s="pincode {esc(p)}" href="/pincode-{esc(p)}/">{esc(p)} ({c})</a>'
         for p, c in pincodes)
-    chips = "".join(f'<button type="button" class="chip btn alt" data-v="{esc(c.lower())}">{esc(c)}</button>' for c in categories)
+    targets = {c: next((r["slug"] for r in rows if r["service"] == c), rows[0]["slug"]) for c in categories} if rows else {}; chips = "".join(f"<a class=\"chip btn alt\" data-s=\"{esc(c.lower())}\" href=\"/{esc(targets[c])}/\">{esc(c)}</a>" for c in categories if rows)
     sisters = "".join(f'<a href="{u}" rel="noopener">{esc(n)}</a>' for n, u in SISTER_SITES)
     return (
         head(SITE_NAME, desc, url, f'<script type="application/ld+json">{jsonld(ld)}</script>')
@@ -671,7 +671,7 @@ def main():
     write(os.path.join(OUT_DIR, "index.html"), home_page(
         [(lk, by_loc[lk][0]["locality"], len(by_loc[lk])) for lk in loc_keys],
         [(p, len(by_pin[p])) for p in pin_keys],
-        cats[:12]))
+        cats[:12], rows))
 
     n = build_sitemaps(urls)
     write(os.path.join(OUT_DIR, "robots.txt"),
